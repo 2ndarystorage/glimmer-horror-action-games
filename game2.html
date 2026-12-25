@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>墓地シューティング</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0a0a12;color:#e8e0d0;font-family:system-ui,sans-serif;text-align:center}h1{font-size:20px;margin:10px}a{color:#ffdf9e}canvas{width:min(96vw,900px);aspect-ratio:16/9;background:#111;border:1px solid #443;border-radius:10px;touch-action:none;cursor:crosshair}#hud{margin:6px}button{background:#8a2b3a;color:#fff;border:0;padding:10px 22px;border-radius:8px;font-size:16px;margin:6px}</style></head><body>
+<h1>2. 墓地シューティング</h1><div id="hud">スコア 0 ／ ライフ 5 ／ 残り時間 60</div>
+<canvas id="c" width="900" height="506"></canvas><br><button id="start">スタート</button>
+<p>マウス／タッチで照準、クリック／タップで射撃。カボチャを撃つと全体ボム！ <a href="index.html">ハブへ戻る</a></p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+const imgs={};['g2_bg','g2_ghost','g2_zombie','g2_bat','g2_item'].forEach(n=>{imgs[n]=new Image();imgs[n].src='assets/'+n+'.jpg'});
+let run=false,over=false,score=0,life=5,time=60,t=0,enemies=[],spawn=0,flash=0,mx=450,my=250;
+function reset(){score=0;life=5;time=60;enemies=[];spawn=10;over=false}
+document.getElementById('start').onclick=()=>{reset();run=true};
+function pos(e){const r=cv.getBoundingClientRect();mx=(e.clientX-r.left)*900/r.width;my=(e.clientY-r.top)*506/r.height}
+cv.addEventListener('pointermove',pos);
+cv.addEventListener('pointerdown',e=>{pos(e);if(!run){reset();run=true;return}shoot()});
+function shoot(){flash=4;let hit=null;
+ for(const en of enemies){if(mx>en.x&&mx<en.x+en.w&&my>en.y&&my<en.y+en.h){hit=en;break}}
+ if(hit){if(hit.kind==='item'){score+=enemies.length*100;enemies=[]}
+  else{hit.hp--;if(hit.hp<=0){score+=hit.kind==='bat'?150:100;enemies=enemies.filter(e=>e!==hit)}}}}
+function drawImg(img,dx,dy,w,h){if(img.complete&&img.naturalWidth)x.drawImage(img,dx,dy,w,h);else{x.fillStyle='#333';x.fillRect(dx,dy,w,h)}}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;t++;
+ drawImg(imgs.g2_bg,0,0,900,506);x.fillStyle='rgba(0,0,20,.2)';x.fillRect(0,0,900,506);
+ if(run&&!over){time-=dt;if(time<=0){time=0;over=true;run=false}
+  if(--spawn<=0){spawn=Math.max(18,55-score/300);const r=Math.random();
+   const kind=r<0.12?'item':r<0.45?'ghost':r<0.75?'zombie':'bat';
+   const w=kind==='bat'?130:80,h=kind==='bat'?80:130;
+   enemies.push({kind,x:Math.random()*(900-w),y:kind==='bat'?40+Math.random()*120:180+Math.random()*180,w,h,
+     hp:kind==='zombie'?2:1,age:0,life:kind==='item'?180:kind==='bat'?150:260,vx:(Math.random()-0.5)*1.6});}
+  for(const en of enemies){en.age++;en.x+=en.vx;if(en.kind==='bat')en.y+=Math.sin(t/6+en.x)*1.5;
+   en.w+=0.12;en.h+=0.12; // approaching
+   if(en.age>en.life){en.dead=true;if(en.kind!=='item'){life--;if(life<=0){over=true;run=false}}}}
+  enemies=enemies.filter(e=>!e.dead);}
+ enemies.forEach(en=>drawImg(imgs['g2_'+(en.kind==='item'?'item':en.kind)],en.x,en.y,en.w,en.h));
+ if(flash>0){flash--;x.fillStyle='rgba(255,240,180,.25)';x.fillRect(0,0,900,506)}
+ // crosshair
+ x.strokeStyle='#ffdf9e';x.lineWidth=2;x.beginPath();x.arc(mx,my,18,0,7);x.moveTo(mx-26,my);x.lineTo(mx+26,my);x.moveTo(mx,my-26);x.lineTo(mx,my+26);x.stroke();
+ x.fillStyle='#fff';x.font='bold 22px sans-serif';x.textAlign='center';
+ if(!run&&!over)x.fillText('スタートを押して撃ちまくれ！',450,250);
+ if(over){x.font='bold 40px sans-serif';x.fillStyle=life>0?'#ffe28a':'#ff6b6b';
+  x.fillText(life>0?'夜明けだ！クリア':'襲われた… GAME OVER',450,230);
+  x.font='20px sans-serif';x.fillStyle='#fff';x.fillText('スコア '+score+'　スタートで再挑戦',450,275)}
+ hud.textContent='スコア '+score+' ／ ライフ '+life+' ／ 残り時間 '+Math.ceil(time);
+}
+requestAnimationFrame(loop);
+</script></body></html>

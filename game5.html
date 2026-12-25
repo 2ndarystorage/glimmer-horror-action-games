@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>呪いの森プラットフォーマー</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0a0a12;color:#e8e0d0;font-family:system-ui,sans-serif;text-align:center}h1{font-size:20px;margin:10px}a{color:#ffdf9e}canvas{width:min(96vw,900px);aspect-ratio:16/9;background:#111;border:1px solid #443;border-radius:10px;touch-action:none}#hud{margin:6px}button{background:#8a2b3a;color:#fff;border:0;padding:10px 18px;border-radius:8px;font-size:16px;margin:4px}</style></head><body>
+<h1>5. 呪いの森プラットフォーマー</h1><div id="hud">スコア 0 ／ ライフ 3 ／ 進行 0%</div>
+<canvas id="c" width="900" height="506"></canvas><br>
+<button id="start">スタート</button><button id="left">←</button><button id="jump">ジャンプ</button><button id="right">→</button>
+<p>←→移動、スペース／ジャンプボタンで2段ジャンプ可。竹槍と亡霊を避けて祠へ。 <a href="index.html">ハブへ戻る</a></p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+const imgs={};['g5_bg','g5_hero','g5_ghost','g5_trap','g5_shrine'].forEach(n=>{imgs[n]=new Image();imgs[n].src='assets/'+n+'.jpg'});
+const WORLD=3600;
+// platforms: [x,y,w]
+const plats=[[0,450,500],[560,400,220],[840,330,200],[1100,400,240],[1400,320,200],[1660,390,220],
+ [1940,310,200],[2200,390,240],[2500,320,200],[2760,400,220],[3040,340,220],[3300,430,300]];
+const traps=[620,1180,1720,2280,2820];
+const ghosts=[{x:950,y:210,ph:0},{x:2050,y:190,ph:2},{x:2900,y:230,ph:4}];
+let run=false,over=false,win=false,score=0,life=3,px=60,py=350,vx=0,vy=0,jumps=0,cam=0,inv=0,scare=0,t=0;
+const keys={};
+function reset(){score=0;life=3;px=60;py=350;vx=0;vy=0;cam=0;inv=0;over=false;win=false;scare=0}
+document.getElementById('start').onclick=()=>{reset();run=true};
+function jump(){if(!run){reset();run=true;return}if(jumps<2){vy=-13.5;jumps++}}
+document.getElementById('jump').addEventListener('pointerdown',jump);
+for(const[id,code]of[['left','ArrowLeft'],['right','ArrowRight']]){
+ const b=document.getElementById(id);
+ b.addEventListener('pointerdown',()=>keys[code]=true);
+ b.addEventListener('pointerup',()=>keys[code]=false);
+ b.addEventListener('pointerleave',()=>keys[code]=false);}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)jump()}});
+addEventListener('keyup',e=>keys[e.code]=false);
+cv.addEventListener('pointerdown',jump);
+function hurt(){if(inv>0)return;life--;inv=100;scare=26;px=Math.max(60,px-160);py=250;vy=0;
+ if(life<=0){over=true;run=false}}
+function drawImg(img,dx,dy,w,h){if(img.complete&&img.naturalWidth)x.drawImage(img,dx,dy,w,h);else{x.fillStyle='#333';x.fillRect(dx,dy,w,h)}}
+function loop(){requestAnimationFrame(loop);t++;
+ if(run&&!over){
+  vx=(keys.ArrowLeft||keys.KeyA)?-4.6:(keys.ArrowRight||keys.KeyD)?4.6:0;
+  px=Math.max(0,Math.min(WORLD-50,px+vx));vy+=0.65;py+=vy;
+  let grounded=false;
+  for(const[qx,qy,qw]of plats){if(px+44>qx&&px<qx+qw&&py+96>=qy&&py+96-vy<=qy+14&&vy>=0){
+    py=qy-96;vy=0;grounded=true}}
+  if(grounded)jumps=0;
+  if(py>560){hurt();py=250}
+  for(const tx of traps){if(Math.abs(px+22-(tx+45))<42&&py+96>432)hurt()}
+  for(const g of ghosts){const gy=g.y+Math.sin(t/22+g.ph)*26;
+   if(Math.abs(px-g.x)<58&&Math.abs(py-gy)<86)hurt()}
+  if(inv>0)inv--;if(scare>0)scare--;
+  score=Math.max(score,Math.floor(px/4));
+  if(px>3360){win=true;over=true;run=false;score+=1000+life*300}
+  cam=Math.max(0,Math.min(WORLD-900,px-320));
+ }
+ const bgx=-(cam*0.4%900);
+ drawImg(imgs.g5_bg,bgx,0,900,506);drawImg(imgs.g5_bg,bgx+900,0,900,506);
+ x.fillStyle='rgba(0,10,5,.3)';x.fillRect(0,0,900,506);
+ for(const[qx,qy,qw]of plats){x.fillStyle='#2e4034';x.fillRect(qx-cam,qy,qw,18);
+  x.fillStyle='#48604e';x.fillRect(qx-cam,qy,qw,6);}
+ traps.forEach(tx=>drawImg(imgs.g5_trap,tx-cam,428,90,44));
+ ghosts.forEach(g=>drawImg(imgs.g5_ghost,g.x-cam,g.y+Math.sin(t/22+g.ph)*26,64,92));
+ drawImg(imgs.g5_shrine,3380-cam,286,120,150);
+ if(inv<=0||t%6<3)drawImg(imgs.g5_hero,px-cam,py,50,96);
+ if(scare>0){x.globalAlpha=Math.min(0.85,scare/20);drawImg(imgs.g5_ghost,300,40,300,426);x.globalAlpha=1}
+ x.fillStyle='#fff';x.font='bold 22px sans-serif';x.textAlign='center';
+ if(!run&&!over)x.fillText('スタートを押して祠を目指せ！',450,250);
+ if(over){x.font='bold 40px sans-serif';x.fillStyle=win?'#ffe28a':'#ff6b6b';
+  x.fillText(win?'祠に到着！クリア':'呪いに倒れた… GAME OVER',450,230);
+  x.font='20px sans-serif';x.fillStyle='#fff';x.fillText('スコア '+score+'　スタートで再挑戦',450,275)}
+ hud.textContent='スコア '+score+' ／ ライフ '+life+' ／ 進行 '+Math.min(100,Math.floor(px/33.6))+'%';
+}
+loop();
+</script></body></html>

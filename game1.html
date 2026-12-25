@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>霧の廃病院チェイス</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0a0a12;color:#e8e0d0;font-family:system-ui,sans-serif;text-align:center}h1{font-size:20px;margin:10px}a{color:#ffdf9e}canvas{width:min(96vw,900px);aspect-ratio:16/9;background:#111;border:1px solid #443;border-radius:10px;touch-action:none}#hud{margin:6px;font-size:15px}button{background:#8a2b3a;color:#fff;border:0;padding:10px 22px;border-radius:8px;font-size:16px;margin:6px}</style></head><body>
+<h1>1. 霧の廃病院チェイス</h1><div id="hud">スコア 0 ／ 鍵 0 ／ ライフ 3</div>
+<canvas id="c" width="900" height="506"></canvas><br>
+<button id="start">スタート</button><button id="jump">ジャンプ</button><button id="slide">スライディング</button><p>スペース／タップ:ジャンプ　↓:スライディング　<a href="index.html">ハブへ戻る</a></p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+const imgs={};['g1_bg','g1_monster','g1_hero','g1_door','g1_item'].forEach(n=>{imgs[n]=new Image();imgs[n].src='assets/'+n+'.jpg'});
+let run=false,over=false,score=0,keys=0,life=3,t=0,px=120,py=0,vy=0,slide=0,obs=[],items=[],spawn=0,bgx=0,inv=0;
+function reset(){score=0;keys=0;life=3;t=0;py=0;vy=0;obs=[];items=[];spawn=60;inv=0;over=false}
+function jump(){if(run&&py===0){vy=-15}}
+function doSlide(){if(run)slide=28}
+document.getElementById('start').onclick=()=>{reset();run=true};
+document.getElementById('jump').onclick=jump;document.getElementById('slide').onclick=doSlide;
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!run){reset();run=true}else jump()}if(e.code==='ArrowDown')doSlide()});
+cv.addEventListener('pointerdown',e=>{if(!run){reset();run=true;return}const r=cv.getBoundingClientRect();(e.clientY-r.top>r.height*0.65)?doSlide():jump()});
+function drawImg(img,dx,dy,w,h){if(img.complete&&img.naturalWidth)x.drawImage(img,dx,dy,w,h);else{x.fillStyle='#333';x.fillRect(dx,dy,w,h)}}
+function loop(){requestAnimationFrame(loop);t++;
+ // bg scroll
+ bgx=run?(bgx-4)%900:bgx;drawImg(imgs.g1_bg,bgx,0,900,506);drawImg(imgs.g1_bg,bgx+900,0,900,506);
+ x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,0,900,506);x.fillStyle='#222';x.fillRect(0,440,900,66);
+ const ground=440;
+ if(run&&!over){score++;vy+=0.8;py+=vy;if(py>0){py=0;vy=0}if(slide>0)slide--;if(inv>0)inv--;
+  if(--spawn<=0){spawn=70+Math.random()*60;const kind=Math.random()<0.7?'monster':'door';
+   obs.push({x:920,kind,w:kind==='monster'?70:80,h:kind==='monster'?150:170});
+   if(Math.random()<0.6)items.push({x:920+180,y:300+Math.random()*80});}
+  const speed=6+score/900;
+  obs.forEach(o=>o.x-=speed);items.forEach(o=>o.x-=speed);
+  obs=obs.filter(o=>o.x>-120);items=items.filter(o=>o.x>-60);
+  const ph=slide>0?60:120,pw=55,pyTop=ground+py-ph;
+  for(const o of obs){const oy=ground-o.h;
+   if(inv===0&&px+pw>o.x+10&&px<o.x+o.w-10&&pyTop+ph>oy+15&&pyTop<oy+o.h){
+     // sliding under door-top? door must jump, monster tall: slide avoids monster arms
+     if(o.kind==='monster'&&slide>0){score+=50;o.x=-999;continue}
+     life--;inv=90;o.x=-999;if(life<=0){over=true;run=false}}}
+  for(const it of items){if(Math.abs(it.x-px)<55&&Math.abs(it.y-(ground+py-60))<80){keys++;score+=200;it.x=-999}}
+ }
+ // items & obstacles
+ items.forEach(it=>drawImg(imgs.g1_item,it.x,it.y,44,60));
+ obs.forEach(o=>drawImg(o.kind==='monster'?imgs.g1_monster:imgs.g1_door,o.x,ground-o.h,o.w,o.h));
+ // chaser monster behind
+ drawImg(imgs.g1_monster,10+Math.sin(t/8)*6,ground-170,80,170);
+ // hero
+ const ph=slide>0?60:120;
+ if(inv===0||t%6<3)drawImg(imgs.g1_hero,px,ground+py-ph,55,ph);
+ x.fillStyle='#fff';x.font='bold 20px sans-serif';x.textAlign='left';
+ if(!run&&!over)x.fillText('スタートを押して逃げろ！',300,240);
+ if(over){x.font='bold 42px sans-serif';x.fillStyle='#ff6b6b';x.fillText('捕まった… GAME OVER',210,230);x.font='20px sans-serif';x.fillStyle='#fff';x.fillText('スコア '+score+' ／ 鍵 '+keys+'　スタートで再挑戦',300,275)}
+ hud.textContent='スコア '+score+' ／ 鍵 '+keys+' ／ ライフ '+life;
+}
+loop();
+</script></body></html>

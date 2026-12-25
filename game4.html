@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>廃村ウェーブ防衛</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0a0a12;color:#e8e0d0;font-family:system-ui,sans-serif;text-align:center}h1{font-size:20px;margin:10px}a{color:#ffdf9e}canvas{width:min(96vw,900px);aspect-ratio:16/9;background:#111;border:1px solid #443;border-radius:10px;touch-action:none}#hud{margin:6px}button{background:#8a2b3a;color:#fff;border:0;padding:10px 22px;border-radius:8px;font-size:16px;margin:6px}</style></head><body>
+<h1>4. 廃村ウェーブ防衛</h1><div id="hud">スコア 0 ／ ウェーブ 1 ／ バリケード 100</div>
+<canvas id="c" width="900" height="506"></canvas><br><button id="start">スタート</button><button id="fire">撃つ</button>
+<p>←→／ドラッグで移動、スペース／タップで射撃。提灯を撃つと連射アップ。 <a href="index.html">ハブへ戻る</a></p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+const imgs={};['g4_bg','g4_monster1','g4_monster2','g4_barricade','g4_lantern'].forEach(n=>{imgs[n]=new Image();imgs[n].src='assets/'+n+'.jpg'});
+let run=false,over=false,score=0,wave=1,barricade=100,px=450,enemies=[],bullets=[],items=[],spawnLeft=0,spawnCd=0,fireCd=0,rapid=0,between=0;
+const keys={};
+function startWave(){spawnLeft=6+wave*3;spawnCd=30}
+function reset(){score=0;wave=1;barricade=100;px=450;enemies=[];bullets=[];items=[];rapid=0;over=false;between=0;startWave()}
+document.getElementById('start').onclick=()=>{reset();run=true};
+function fire(){if(!run||fireCd>0)return;bullets.push({x:px,y:400});fireCd=rapid>0?7:16}
+document.getElementById('fire').addEventListener('pointerdown',fire);
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(!run){reset();run=true}else fire()}});
+addEventListener('keyup',e=>keys[e.code]=false);
+let drag=false;
+cv.addEventListener('pointerdown',e=>{drag=true;move(e);if(!run){reset();run=true}});
+cv.addEventListener('pointermove',e=>{if(drag)move(e)});
+cv.addEventListener('pointerup',()=>{drag=false;fire()});
+function move(e){const r=cv.getBoundingClientRect();px=Math.max(40,Math.min(860,(e.clientX-r.left)*900/r.width))}
+function drawImg(img,dx,dy,w,h){if(img.complete&&img.naturalWidth)x.drawImage(img,dx,dy,w,h);else{x.fillStyle='#333';x.fillRect(dx,dy,w,h)}}
+function loop(){requestAnimationFrame(loop);
+ drawImg(imgs.g4_bg,0,0,900,506);x.fillStyle='rgba(20,0,0,.25)';x.fillRect(0,0,900,506);
+ if(run&&!over){
+  if(keys.ArrowLeft||keys.KeyA)px=Math.max(40,px-7);
+  if(keys.ArrowRight||keys.KeyD)px=Math.min(860,px+7);
+  if(fireCd>0)fireCd--;if(rapid>0)rapid--;
+  if(spawnLeft>0&&--spawnCd<=0){spawnCd=Math.max(22,70-wave*6);spawnLeft--;
+   const oni=Math.random()<0.55;
+   enemies.push({kind:oni?'g4_monster1':'g4_monster2',x:60+Math.random()*780,y:-130,
+     w:oni?90:75,h:oni?140:115,hp:oni?3+Math.floor(wave/2):2,sp:(oni?0.55:0.95)+wave*0.07});}
+  if(spawnLeft===0&&enemies.length===0){if(++between>90){wave++;score+=500;between=0;startWave();
+    items.push({x:120+Math.random()*660,y:-70})}}
+  enemies.forEach(en=>en.y+=en.sp);
+  bullets.forEach(b=>b.y-=11);items.forEach(it=>it.y+=1.6);
+  for(const b of bullets){for(const en of enemies){
+    if(b.y>en.y&&b.y<en.y+en.h&&Math.abs(b.x-(en.x+en.w/2))<en.w/2){b.y=-999;en.hp--;
+     if(en.hp<=0){en.y=9999;score+=en.kind==='g4_monster1'?200:150}}} 
+   for(const it of items){if(Math.abs(b.x-it.x)<40&&b.y>it.y&&b.y<it.y+70){b.y=-999;it.y=9999;rapid=600;score+=100}}}
+  bullets=bullets.filter(b=>b.y>-30);
+  for(const en of enemies){if(en.y+en.h>430&&en.y<900){en.y=9999;barricade-=en.kind==='g4_monster1'?14:9;
+    if(barricade<=0){barricade=0;over=true;run=false}}}
+  enemies=enemies.filter(en=>en.y<900);items=items.filter(it=>it.y<560);
+ }
+ items.forEach(it=>drawImg(imgs.g4_lantern,it.x-28,it.y,56,70));
+ enemies.forEach(en=>drawImg(imgs[en.kind],en.x,en.y,en.w,en.h));
+ // barricade
+ drawImg(imgs.g4_barricade,0,418,900,88);
+ x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,418,900,88);
+ x.fillStyle='#5a3';x.fillRect(20,428,860*barricade/100,10);
+ x.strokeStyle='#fff';x.strokeRect(20,428,860,10);
+ // player lantern cannon
+ drawImg(imgs.g4_lantern,px-24,392,48,60);
+ x.fillStyle='#ffe28a';bullets.forEach(b=>{x.beginPath();x.arc(b.x,b.y,6,0,7);x.fill()});
+ x.fillStyle='#fff';x.font='bold 22px sans-serif';x.textAlign='center';
+ if(!run&&!over)x.fillText('スタートを押して村を守れ！',450,250);
+ if(between>0&&run)x.fillText('ウェーブ '+wave+' クリア！次が来る…',450,250);
+ if(over){x.font='bold 40px sans-serif';x.fillStyle='#ff6b6b';x.fillText('バリケード陥落… GAME OVER',450,230);
+  x.font='20px sans-serif';x.fillStyle='#fff';x.fillText('スコア '+score+' ／ 到達ウェーブ '+wave+'　スタートで再挑戦',450,275)}
+ hud.textContent='スコア '+score+' ／ ウェーブ '+wave+' ／ バリケード '+barricade+(rapid>0?' ／ 連射中！':'');
+}
+loop();
+</script></body></html>

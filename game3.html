@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>洋館迷路脱出</title><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0a0a12;color:#e8e0d0;font-family:system-ui,sans-serif;text-align:center}h1{font-size:20px;margin:10px}a{color:#ffdf9e}canvas{width:min(96vw,640px);aspect-ratio:1;background:#111;border:1px solid #443;border-radius:10px;touch-action:none}#hud{margin:6px}button{background:#8a2b3a;color:#fff;border:0;padding:10px 18px;border-radius:8px;font-size:16px;margin:4px}.pad{display:grid;grid-template-columns:56px 56px 56px;justify-content:center;gap:4px}.pad button{padding:12px 0}</style></head><body>
+<h1>3. 洋館迷路脱出</h1><div id="hud">鍵: まだ ／ ライフ 3 ／ 残り時間 90</div>
+<canvas id="c" width="640" height="640"></canvas><br><button id="start">スタート</button>
+<div class="pad"><span></span><button data-d="up">↑</button><span></span><button data-d="left">←</button><button data-d="down">↓</button><button data-d="right">→</button></div>
+<p>矢印キー／WASD／方向ボタン。鍵を取って右下の扉へ。幽霊メイドに捕まるな。 <a href="index.html">ハブへ戻る</a></p>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),hud=document.getElementById('hud');
+const imgs={};['g3_bg','g3_maid','g3_hero','g3_key','g3_door'].forEach(n=>{imgs[n]=new Image();imgs[n].src='assets/'+n+'.jpg'});
+const N=13,S=640/N;
+// maze generated each run (recursive backtracker on odd grid)
+let walls,run=false,over=false,win=false,life=3,time=90,hasKey=false,score=0;
+let px=1,py=1,mx=11,my=11,keyX=11,keyY=1,doorX=11,doorY=11,moveCd=0,maidCd=0,inv=0;
+function genMaze(){walls=Array.from({length:N},()=>Array(N).fill(1));
+ const stack=[[1,1]];walls[1][1]=0;
+ while(stack.length){const[cx,cy]=stack[stack.length-1];
+  const dirs=[[2,0],[-2,0],[0,2],[0,-2]].filter(([dx,dy])=>{const nx=cx+dx,ny=cy+dy;return nx>0&&ny>0&&nx<N-1&&ny<N-1&&walls[ny][nx]===1});
+  if(!dirs.length){stack.pop();continue}
+  const[dx,dy]=dirs[Math.floor(Math.random()*dirs.length)];
+  walls[cy+dy/2][cx+dx/2]=0;walls[cy+dy][cx+dx]=0;stack.push([cx+dx,cy+dy]);}}
+function reset(){genMaze();px=1;py=1;mx=11;my=1;keyX=1;keyY=11;doorX=11;doorY=11;
+ life=3;time=90;hasKey=false;score=0;over=false;win=false;inv=0}
+document.getElementById('start').onclick=()=>{reset();run=true};
+function tryMove(dx,dy){if(!run||over)return;const nx=px+dx,ny=py+dy;
+ if(nx<0||ny<0||nx>=N||ny>=N||walls[ny][nx])return;px=nx;py=ny;score+=10;
+ if(px===keyX&&py===keyY&&!hasKey){hasKey=true;score+=500}
+ if(px===doorX&&py===doorY&&hasKey){win=true;over=true;run=false;score+=Math.ceil(time)*10}
+ checkCatch();}
+function checkCatch(){if(px===mx&&py===my&&inv<=0){life--;inv=120;px=1;py=1;
+ if(life<=0){over=true;run=false}}}
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();
+ if(!run&&(e.code==='Space')){reset();run=true}});
+addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('pointerdown',()=>{
+ const d=b.dataset.d;tryMove(d==='left'?-1:d==='right'?1:0,d==='up'?-1:d==='down'?1:0)}));
+// maid pathfinding BFS step toward player
+function maidStep(){const prev=new Map(),q=[[mx,my]];prev.set(mx+','+my,null);
+ while(q.length){const[cx,cy]=q.shift();if(cx===px&&cy===py)break;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy,k=nx+','+ny;
+   if(nx<0||ny<0||nx>=N||ny>=N||walls[ny][nx]||prev.has(k))continue;prev.set(k,[cx,cy]);q.push([nx,ny]);}}
+ let cur=[px,py];if(!prev.has(px+','+py))return;
+ while(prev.get(cur[0]+','+cur[1])&&!(prev.get(cur[0]+','+cur[1])[0]===mx&&prev.get(cur[0]+','+cur[1])[1]===my))
+   cur=prev.get(cur[0]+','+cur[1]);
+ if(!(cur[0]===mx&&cur[1]===my)){mx=cur[0];my=cur[1]}checkCatch();}
+function drawImg(img,dx,dy,w,h){if(img.complete&&img.naturalWidth)x.drawImage(img,dx,dy,w,h)}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(run&&!over){time-=dt;if(time<=0){time=0;over=true;run=false}
+  if(inv>0)inv--;
+  if(--moveCd<=0){let dx=0,dy=0;
+   if(keys.ArrowLeft||keys.KeyA)dx=-1;else if(keys.ArrowRight||keys.KeyD)dx=1;
+   else if(keys.ArrowUp||keys.KeyW)dy=-1;else if(keys.ArrowDown||keys.KeyS)dy=1;
+   if(dx||dy){tryMove(dx,dy);moveCd=9}}
+  if(--maidCd<=0){maidStep();maidCd=34}}
+ if(!walls)genMaze();
+ drawImg(imgs.g3_bg,0,0,640,640);x.fillStyle='rgba(10,5,15,.55)';x.fillRect(0,0,640,640);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(walls[j][i]){
+  x.fillStyle='#2c2130';x.fillRect(i*S+1,j*S+1,S-2,S-2);
+  x.fillStyle='#453350';x.fillRect(i*S+1,j*S+1,S-2,6);}
+ drawImg(imgs.g3_door,doorX*S,doorY*S,S,S);
+ if(!hasKey)drawImg(imgs.g3_key,keyX*S+4,keyY*S+4,S-8,S-8);
+ drawImg(imgs.g3_maid,mx*S+3,my*S-6,S-6,S+6);
+ if(inv<=0||Math.floor(now/120)%2===0)drawImg(imgs.g3_hero,px*S+3,py*S-6,S-6,S+6);
+ // lantern darkness
+ const g=x.createRadialGradient((px+.5)*S,(py+.5)*S,60,(px+.5)*S,(py+.5)*S,300);
+ g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.78)');
+ x.fillStyle=g;x.fillRect(0,0,640,640);
+ x.fillStyle='#fff';x.font='bold 22px sans-serif';x.textAlign='center';
+ if(!run&&!over)x.fillText('スタートを押して脱出せよ！',320,320);
+ if(over){x.font='bold 38px sans-serif';x.fillStyle=win?'#ffe28a':'#ff6b6b';
+  x.fillText(win?'脱出成功！':'捕まった… GAME OVER',320,300);
+  x.font='20px sans-serif';x.fillStyle='#fff';x.fillText('スコア '+score+'　スタートで再挑戦',320,340)}
+ hud.textContent='鍵: '+(hasKey?'入手済み！扉へ':'まだ')+' ／ ライフ '+life+' ／ 残り時間 '+Math.ceil(time)+' ／ スコア '+score;
+}
+requestAnimationFrame(loop);
+</script></body></html>

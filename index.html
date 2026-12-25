@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ホラーアクション 5本勝負</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+       background:#0a0a12;color:#e8e0d0;min-height:100vh}
+  header{text-align:center;padding:32px 16px 8px}
+  h1{margin:0;font-size:clamp(24px,6vw,40px);letter-spacing:.08em;color:#ffdf9e;
+     text-shadow:0 0 18px rgba(255,60,60,.55)}
+  header p{color:#b8ab90;font-size:14px;line-height:1.7}
+  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;
+       max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+  a.card{display:block;text-decoration:none;color:inherit;background:#15151f;border:1px solid #33272e;
+         border-radius:14px;overflow:hidden;transition:transform .15s,border-color .15s}
+  a.card:hover{transform:translateY(-3px);border-color:#8a2b3a}
+  a.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#1d1d2a}
+  .body{padding:14px 16px 18px}
+  .genre{font-size:12px;color:#ff8a7a;letter-spacing:.12em}
+  h2{margin:4px 0 6px;font-size:19px}
+  .body p{margin:0;font-size:13px;line-height:1.65;color:#c9bda2}
+  footer{text-align:center;color:#77694f;font-size:12px;padding:0 16px 32px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>👻 ホラーアクション 5本勝負</h1>
+  <p>生成画像をふんだんに使ったホラー×アクションゲーム5種類。<br>
+     Paperspace障害のため予定を変更し、こちらで画像生成とゲーム制作を行いました。スマホでも遊べます。</p>
+</header>
+<main>
+  <a class="card" href="game1.html">
+    <img src="assets/g1_bg.jpg" alt="霧の廃病院">
+    <div class="body"><div class="genre">チェイス／ランアクション</div>
+      <h2>1. 霧の廃病院チェイス</h2>
+      <p>怪物に追われながら廃病院を逃げ続けろ。ジャンプとスライディングで障害物をかわし、鍵を拾って出口を目指す。</p></div>
+  </a>
+  <a class="card" href="game2.html">
+    <img src="assets/g2_bg.jpg" alt="墓地">
+    <div class="body"><div class="genre">怪物シューティング</div>
+      <h2>2. 墓地シューティング</h2>
+      <p>迫り来る幽霊・ゾンビ・コウモリを撃ち落とせ。カボチャを撃てば全体ボム。照準はマウス／タッチ。</p></div>
+  </a>
+  <a class="card" href="game3.html">
+    <img src="assets/g3_bg.jpg" alt="洋館">
+    <div class="body"><div class="genre">迷路脱出アクション</div>
+      <h2>3. 洋館迷路脱出</h2>
+      <p>ランタンの明かりだけを頼りに洋館の迷路を脱出。鍵を取って扉へ。幽霊メイドに捕まるな。</p></div>
+  </a>
+  <a class="card" href="game4.html">
+    <img src="assets/g4_bg.jpg" alt="廃村">
+    <div class="body"><div class="genre">ウェーブ防衛</div>
+      <h2>4. 廃村ウェーブ防衛</h2>
+      <p>波状に襲う鬼と河童からバリケードを守れ。提灯で連射アップ。ウェーブを生き延びろ。</p></div>
+  </a>
+  <a class="card" href="game5.html">
+    <img src="assets/g5_bg.jpg" alt="呪いの森">
+    <div class="body"><div class="genre">ホラープラットフォーマー</div>
+      <h2>5. 呪いの森プラットフォーマー</h2>
+      <p>足場を跳んで祠を目指す。竹槍の罠と、突然現れる亡霊のジャンプスケアに注意。</p></div>
+  </a>
+</main>
+<footer>
+  画像: AI画像生成（25枚）／ コード: 単体HTML・外部ライブラリなし
+</footer>
+</body>
+</html>
